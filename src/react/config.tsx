@@ -5,6 +5,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { DEFAULT_THEME, type DataTableTheme } from "./theme";
+
 /**
  * What the table needs from the app around it. Every field has a default that
  * works in any React app; a Next.js app passes its `Link` and router so rows
@@ -28,6 +30,8 @@ export interface DataTableConfig {
   currency: string;
   /** Overrides how `date` columns show a value. Default: Intl in `locale`. */
   formatDate?: (date: Date, format: "date" | "datetime" | "relative") => string;
+  /** The classes each part is drawn with. See `DataTableTheme`. */
+  theme: DataTableTheme;
 }
 
 export interface RowLinkProps {
@@ -53,17 +57,27 @@ const DEFAULTS: DataTableConfig = {
   },
   locale: undefined,
   currency: "USD",
+  theme: DEFAULT_THEME,
 };
 
 const ConfigContext = createContext<DataTableConfig>(DEFAULTS);
 
+/** Set once around the app; a nested provider overrides only what it names. */
 export function DataTableProvider({
   children,
+  theme,
   ...config
-}: Partial<DataTableConfig> & { children: ReactNode }) {
+}: Partial<Omit<DataTableConfig, "theme">> & {
+  theme?: Partial<DataTableTheme>;
+  children: ReactNode;
+}) {
   const parent = useContext(ConfigContext);
   return (
-    <ConfigContext.Provider value={{ ...parent, ...config }}>{children}</ConfigContext.Provider>
+    <ConfigContext.Provider
+      value={{ ...parent, ...config, theme: { ...parent.theme, ...theme } }}
+    >
+      {children}
+    </ConfigContext.Provider>
   );
 }
 

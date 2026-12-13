@@ -21,6 +21,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  useMenuItemClass,
 } from "./ui";
 
 function SortMenu<TRow>({
@@ -108,6 +109,7 @@ function ColumnToggle<TRow>({
   columns: DataTableColumn<TRow>[];
   api: DataTableApi<TRow>;
 }) {
+  const menuItem = useMenuItemClass();
   const hideable = columns.filter((column) => column.hideable !== false);
   if (hideable.length === 0) return null;
 
@@ -125,7 +127,7 @@ function ColumnToggle<TRow>({
         {hideable.map((column) => (
           <label
             key={column.id}
-            className="hover:bg-accent flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5"
+            className={cn(menuItem, "flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5")}
           >
             <Checkbox
               checked={api.isColumnVisible(column.id)}
@@ -166,6 +168,7 @@ export function DataTableToolbar<TRow>({
   /** Shows the CSV download button. */
   onExport?: () => Promise<void>;
 }) {
+  const menuItem = useMenuItemClass();
   const [exporting, setExporting] = useState(false);
   return (
     <div className="flex flex-col gap-3">
@@ -186,7 +189,7 @@ export function DataTableToolbar<TRow>({
                 type="button"
                 aria-label="Clear search"
                 onClick={() => api.setSearch("")}
-                className="text-muted-foreground hover:bg-accent hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5"
+                className={cn(menuItem, "text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5")}
               >
                 <X className="size-3.5" />
               </button>

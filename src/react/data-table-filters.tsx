@@ -23,6 +23,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  useMenuItemClass,
 } from "./ui";
 
 /** The options a filter picks from; `"auto"` has been resolved by the table by now, or has none. */
@@ -97,6 +98,7 @@ function FilterEditor<TRow>({
   onRemove: () => void;
   onCancel: () => void;
 }) {
+  const menuItem = useMenuItemClass();
   const operators = operatorsFor(column);
   const options = listedOptions(column);
   const [operator, setOperator] = useState<FilterOperator>(
@@ -199,7 +201,7 @@ function FilterEditor<TRow>({
             return (
               <label
                 key={option.value}
-                className="hover:bg-accent flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5"
+                className={cn(menuItem, "flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5")}
               >
                 <Checkbox
                   checked={checked}
@@ -268,6 +270,7 @@ export function DataTableFilters<TRow>({
   columns: DataTableColumn<TRow>[];
   api: DataTableApi<TRow>;
 }) {
+  const menuItem = useMenuItemClass();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const filterable = columns.filter((column) => column.filterable);
@@ -327,7 +330,7 @@ export function DataTableFilters<TRow>({
                 key={column.id}
                 type="button"
                 onClick={() => setEditing(column.id)}
-                className="hover:bg-accent flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm"
+                className={cn(menuItem, "flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm")}
               >
                 <span className="flex-1">{column.header}</span>
                 {api.filters.some(({ id }) => id === column.id) && (

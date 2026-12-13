@@ -1,6 +1,6 @@
 {
   "name": "@wmgx/data-table",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A typed React data table with local and server modes, plus Prisma and Drizzle query builders for server lists.",
   "license": "MIT",
   "repository": {

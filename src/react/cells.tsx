@@ -44,6 +44,7 @@ function formatValue(value: unknown): string {
 }
 
 type FormatConfig = Pick<DataTableConfig, "locale" | "currency" | "formatDate">;
+type RenderConfig = FormatConfig & Pick<DataTableConfig, "theme">;
 
 /**
  * A column's value as text, the way the cell shows it. Used for the cell
@@ -134,7 +135,7 @@ function renderValue<TRow>(
   column: DataTableColumn<TRow>,
   row: TRow,
   value: unknown,
-  config: FormatConfig,
+  config: RenderConfig,
 ): ReactNode {
   switch (column.type) {
     case "badge": {
@@ -193,7 +194,7 @@ function renderValue<TRow>(
     case "boolean":
       // Inline, so the column's `align` centres it like text.
       return value ? (
-        <Check className="inline-block size-4" />
+        <Check className={cn("inline-block size-4", config.theme.trueIcon)} />
       ) : (
         <Minus className="text-muted-foreground inline-block size-4" />
       );

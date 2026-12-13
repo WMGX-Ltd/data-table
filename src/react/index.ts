@@ -12,6 +12,13 @@ export {
   type DataTableConfig,
   type RowLinkProps,
 } from "./config";
+export {
+  DEFAULT_THEME,
+  type BadgeVariant,
+  type ButtonSize,
+  type ButtonVariant,
+  type DataTableTheme,
+} from "./theme";
 export { DataTableCell, exportCellValue, formatCellValue } from "./cells";
 export { columnHelper, type ColumnTypeFor } from "./column-helper";
 export {

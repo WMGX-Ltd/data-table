@@ -57,6 +57,32 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
 `formatDate` overrides how date columns read, if your app has its own formatter.
 
+## Theme
+
+Out of the box the table uses the standard shadcn tokens. An app with its own
+design system passes its classes through `theme`, part by part; each replaces
+the default rather than merging with it, so your own utilities always win.
+
+```tsx
+import { buttonVariants } from "~/components/ui/button";
+import { badgeVariants } from "~/components/ui/badge";
+
+<DataTableProvider
+  theme={{
+    button: buttonVariants, // ({ variant, size }) => string, cva fits as-is
+    badge: (variant) => badgeVariants({ variant }),
+    card: "rounded-lg border bg-card shadow-glass-panel",
+    floating: "rounded-lg border bg-popover shadow-float", // popovers, menus, the confirm dialog
+    menuItem: "hover:glass-hover focus:glass-hover", // a hoverable row in a menu
+    checkbox: "...",
+    input: "...",
+    trueIcon: "text-success", // the tick in boolean columns
+  }}
+>
+```
+
+`DEFAULT_THEME` holds the defaults if you want to build on them.
+
 ## Columns
 
 `columnHelper` types each column's value from the row. A key that isn't on the

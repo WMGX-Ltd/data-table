@@ -12,7 +12,7 @@ import {
   AlertDialogDescription,
   AlertDialogTitle,
   Button,
-  buttonClass,
+  useButtonClass,
 } from "./ui";
 
 /**
@@ -37,6 +37,7 @@ export function DataTableBulkBar<TRow>({
   onSelectAllMatching?: () => void;
 }) {
   const { notify } = useDataTableConfig();
+  const buttonClass = useButtonClass();
   const [running, setRunning] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<{
     action: BulkAction<TRow>;
@@ -130,12 +131,13 @@ export function DataTableBulkBar<TRow>({
             <AlertDialogDescription>{confirming?.message}</AlertDialogDescription>
           </div>
           <div className="flex justify-end gap-2">
-            <AlertDialogCancel className={buttonClass({ variant: "outline" })}>
+            <AlertDialogCancel className={buttonClass({ variant: "outline", size: "default" })}>
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
               className={buttonClass({
                 variant: confirming?.action.variant === "destructive" ? "destructive" : "default",
+                size: "default",
               })}
               onClick={() => {
                 if (confirming) void run(confirming.action);

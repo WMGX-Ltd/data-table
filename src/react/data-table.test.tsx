@@ -42,6 +42,17 @@ describe("DataTable", () => {
     expect(html).toContain('href="/invoices/inv_1"');
   });
 
+  it("draws its parts with the provider's theme instead of the defaults", () => {
+    const html = renderToString(
+      <DataTableProvider theme={{ card: "app-card", badge: () => "app-badge", trueIcon: "app-yes" }}>
+        <DataTable columns={columns} data={rows} getRowId={(row) => row.id} />
+      </DataTableProvider>,
+    );
+    expect(html).toContain("app-card");
+    expect(html).toContain("app-yes");
+    expect(html).not.toContain("shadow-sm");
+  });
+
   it("shows the empty message", () => {
     const html = renderToString(
       <DataTable columns={columns} data={[]} getRowId={(row) => row.id} emptyMessage="No invoices" />,
