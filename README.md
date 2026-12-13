@@ -83,6 +83,14 @@ import { badgeVariants } from "~/components/ui/badge";
 
 `DEFAULT_THEME` holds the defaults if you want to build on them.
 
+If your theme uses custom utilities (a `bg-sheen` gloss, a `shadow-glass`
+tier), also pass your app's own `cn`: plain tailwind-merge reads them as
+colours and shadows and drops the real ones.
+
+```tsx
+<DataTableProvider cn={cn} theme={...}>
+```
+
 ## Columns
 
 `columnHelper` types each column's value from the row. A key that isn't on the

@@ -377,7 +377,7 @@ export function DataTable<TRow>({
         onExport={onExport}
       />
 
-      <div className={cn("relative overflow-hidden", config.theme.card)}>
+      <div className={config.cn("relative overflow-hidden", config.theme.card)}>
         {enableSelection && (api.selected.size > 0 || api.allMatching) && (
           <DataTableBulkBar
             api={api}

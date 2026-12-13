@@ -26,7 +26,7 @@ export const Button = forwardRef<
   HTMLButtonElement,
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize }
 >(({ className, variant = "default", size = "default", type = "button", ...props }, ref) => {
-  const { theme } = useDataTableConfig();
+  const { theme, cn } = useDataTableConfig();
   return (
     <button
       ref={ref}
@@ -44,7 +44,7 @@ export function useButtonClass() {
 }
 
 export function Checkbox({ className, ...props }: ComponentProps<typeof CheckboxPrimitive.Root>) {
-  const { theme } = useDataTableConfig();
+  const { theme, cn } = useDataTableConfig();
   return (
     <CheckboxPrimitive.Root
       className={cn("peer flex size-4 shrink-0 items-center justify-center", theme.checkbox, className)}
@@ -63,7 +63,7 @@ export function Checkbox({ className, ...props }: ComponentProps<typeof Checkbox
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => {
-    const { theme } = useDataTableConfig();
+    const { theme, cn } = useDataTableConfig();
     return (
       <input
         ref={ref}
@@ -94,7 +94,7 @@ export function Badge({
   variant = "outline",
   ...props
 }: HTMLAttributes<HTMLSpanElement> & { variant?: BadgeVariant }) {
-  const { theme } = useDataTableConfig();
+  const { theme, cn } = useDataTableConfig();
   return <span className={cn(theme.badge(variant), className)} {...props} />;
 }
 
@@ -111,7 +111,7 @@ export function PopoverContent({
   sideOffset = 4,
   ...props
 }: ComponentProps<typeof PopoverPrimitive.Content>) {
-  const { theme } = useDataTableConfig();
+  const { theme, cn } = useDataTableConfig();
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
@@ -132,7 +132,7 @@ export function DropdownMenuContent({
   sideOffset = 4,
   ...props
 }: ComponentProps<typeof DropdownMenuPrimitive.Content>) {
-  const { theme } = useDataTableConfig();
+  const { theme, cn } = useDataTableConfig();
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
@@ -148,7 +148,7 @@ export function DropdownMenuItem({
   className,
   ...props
 }: ComponentProps<typeof DropdownMenuPrimitive.Item>) {
-  const { theme } = useDataTableConfig();
+  const { theme, cn } = useDataTableConfig();
   return (
     <DropdownMenuPrimitive.Item
       className={cn(
@@ -170,7 +170,7 @@ export function AlertDialogContent({
   children,
   ...props
 }: ComponentProps<typeof AlertDialogPrimitive.Content>) {
-  const { theme } = useDataTableConfig();
+  const { theme, cn } = useDataTableConfig();
   return (
     <AlertDialogPrimitive.Portal>
       <AlertDialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50" />

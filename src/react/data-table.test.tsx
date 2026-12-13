@@ -53,6 +53,16 @@ describe("DataTable", () => {
     expect(html).not.toContain("shadow-sm");
   });
 
+  it("joins themed classes with the app's own cn", () => {
+    const html = renderToString(
+      <DataTableProvider theme={{ card: "bg-card bg-sheen" }} cn={(...classes) => classes.filter(Boolean).join(" ")}>
+        <DataTable columns={columns} data={rows} getRowId={(row) => row.id} />
+      </DataTableProvider>,
+    );
+    // Plain tailwind-merge would keep only the last bg-* class.
+    expect(html).toContain("bg-card bg-sheen");
+  });
+
   it("shows the empty message", () => {
     const html = renderToString(
       <DataTable columns={columns} data={[]} getRowId={(row) => row.id} emptyMessage="No invoices" />,

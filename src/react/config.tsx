@@ -6,6 +6,7 @@ import {
 } from "react";
 
 import { DEFAULT_THEME, type DataTableTheme } from "./theme";
+import { cn } from "./utils";
 
 /**
  * What the table needs from the app around it. Every field has a default that
@@ -32,6 +33,12 @@ export interface DataTableConfig {
   formatDate?: (date: Date, format: "date" | "datetime" | "relative") => string;
   /** The classes each part is drawn with. See `DataTableTheme`. */
   theme: DataTableTheme;
+  /**
+   * Joins a part's classes with the ones the table adds. Pass your app's own
+   * `cn` when your theme uses custom utilities: plain tailwind-merge reads,
+   * say, a `bg-sheen` gloss as a background colour and drops your real one.
+   */
+  cn: (...classes: Array<string | false | null | undefined>) => string;
 }
 
 export interface RowLinkProps {
@@ -58,6 +65,7 @@ const DEFAULTS: DataTableConfig = {
   locale: undefined,
   currency: "USD",
   theme: DEFAULT_THEME,
+  cn,
 };
 
 const ConfigContext = createContext<DataTableConfig>(DEFAULTS);
