@@ -1,0 +1,65 @@
+{
+  "name": "@wmgx/data-table",
+  "version": "0.1.0",
+  "description": "A typed React data table with local and server modes, plus Prisma and Drizzle query builders for server lists.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js"
+    },
+    "./prisma": {
+      "types": "./dist/server/prisma.d.ts",
+      "import": "./dist/server/prisma.js"
+    },
+    "./drizzle": {
+      "types": "./dist/server/drizzle.d.ts",
+      "import": "./dist/server/drizzle.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "bun run typecheck && bun run test && bun run build"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.511.0",
+    "radix-ui": "^1.4.2",
+    "tailwind-merge": "^3.3.0"
+  },
+  "peerDependencies": {
+    "drizzle-orm": ">=0.40.0",
+    "react": ">=18.2.0",
+    "react-dom": ">=18.2.0",
+    "zod": "^4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "drizzle-orm": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "drizzle-orm": "^0.45.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tsup": "^8.5.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.0",
+    "zod": "^4.4.3"
+  }
+}

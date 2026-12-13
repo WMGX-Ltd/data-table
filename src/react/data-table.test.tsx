@@ -1,0 +1,51 @@
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { columnHelper } from "./column-helper";
+import { DataTableProvider } from "./config";
+import { DataTable } from "./data-table";
+
+interface Invoice {
+  id: string;
+  customer: string;
+  amount: number;
+  paid: boolean;
+}
+
+const col = columnHelper<Invoice>();
+const columns = [
+  col.accessor("id", { header: "ID", type: "id" }),
+  col.accessor("customer", { header: "Customer", sortable: true }),
+  col.accessor("amount", { header: "Amount", type: "money", aggregate: "sum" }),
+  col.accessor("paid", { header: "Paid", type: "boolean" }),
+];
+const rows: Invoice[] = [
+  { id: "inv_1", customer: "Acme", amount: 120, paid: true },
+  { id: "inv_2", customer: "Globex", amount: 80.5, paid: false },
+];
+
+describe("DataTable", () => {
+  it("renders rows, formatted values and totals on the server", () => {
+    const html = renderToString(
+      <DataTableProvider locale="en-NZ" currency="NZD">
+        <DataTable
+          columns={columns}
+          data={rows}
+          getRowId={(row) => row.id}
+          rowHref={(row) => `/invoices/${row.id}`}
+        />
+      </DataTableProvider>,
+    );
+    expect(html).toContain("Globex");
+    expect(html).toContain("$80.50");
+    expect(html).toContain("$200.50");
+    expect(html).toContain('href="/invoices/inv_1"');
+  });
+
+  it("shows the empty message", () => {
+    const html = renderToString(
+      <DataTable columns={columns} data={[]} getRowId={(row) => row.id} emptyMessage="No invoices" />,
+    );
+    expect(html).toContain("No invoices");
+  });
+});
