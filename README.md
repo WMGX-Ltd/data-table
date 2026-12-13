@@ -124,6 +124,7 @@ const columns = [
 | `options` | values a filter picks from, or `"auto"` (local tables) |
 | `aggregate` | `sum` `avg` `count` or `(rows) => ReactNode`, in a totals row |
 | `exportValue`, `exportable` | what a CSV writes for the column, or `false` to leave it out |
+| `showFrom` | the table width in px the column needs; narrower, it leaves the table and its menus. `useTableWidth()` in another cell can show its value instead |
 | `sortable`, `filterable`, `hideable`, `defaultHidden`, `align`, `icon`, `className` | |
 
 ## A table that holds its rows
@@ -159,6 +160,10 @@ const columns = [
   `onRowClick` is for anything else. Links and buttons inside cells keep their clicks.
 - Selection supports shift-click ranges and "Select all N matching".
 - `renderSubRow` adds a full-width row under a row (you hold which are open).
+- Without `enablePagination`, rows render 200 at a time and more mount as you
+  scroll, so a few thousand rows stay quick.
+- `onRowDoubleClick` opens a row the way a file list does; `onRowDragStart(row, event)`
+  makes rows draggable and fills the drag's data.
 - `footer` is a bar under the rows; `title` and `description` head the table.
 - The view (search, filters, sort, page) is remembered for the browser tab, so
   going back to a list shows it as it was left. `storageKey` names it.

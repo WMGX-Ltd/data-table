@@ -5,6 +5,7 @@ export {
   type DataTableApi,
   type UseDataTableOptions,
 } from "./use-data-table";
+export { useTableWidth } from "./use-table-width";
 export { usePersistedState, type PersistedStateOptions } from "./use-persisted-state";
 export {
   DataTableProvider,
