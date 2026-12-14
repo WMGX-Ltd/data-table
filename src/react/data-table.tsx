@@ -4,6 +4,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  type DragEvent,
   type ReactNode,
 } from "react";
 
@@ -38,6 +39,8 @@ import type {
   RowAction,
 } from "./types";
 import { useDataTable, type DataTableApi } from "./use-data-table";
+import { useRenderLimit } from "./use-render-limit";
+import { fitsWidth, TableWidthProvider, useElementWidth } from "./use-table-width";
 import {
   Button,
   Checkbox,
@@ -57,6 +60,10 @@ export interface DataTableProps<TRow> {
   isLoading?: boolean;
   isFetching?: boolean;
   onRowClick?: (row: TRow) => void;
+  /** A second click on a row, the way a file list opens what was selected. */
+  onRowDoubleClick?: (row: TRow) => void;
+  /** Makes rows draggable (native HTML drag); called as a drag starts. */
+  onRowDragStart?: (row: TRow, event: DragEvent<HTMLTableRowElement>) => void;
   /**
    * The page a row opens. Use it instead of `onRowClick` when a row navigates:
    * every cell carries a real link, so middle-click, ctrl/cmd-click and "Open
@@ -221,6 +228,8 @@ export function DataTable<TRow>({
   isLoading = false,
   isFetching = false,
   onRowClick,
+  onRowDoubleClick,
+  onRowDragStart,
   rowHref,
   rowClassName,
   renderSubRow,
@@ -266,7 +275,14 @@ export function DataTable<TRow>({
       ),
     [givenColumns, data, isLocal, config],
   );
-  const visibleColumns = columns.filter((column) =>
+  const cardRef = useRef<HTMLDivElement>(null);
+  const tableWidth = useElementWidth(cardRef);
+  // The columns the table is wide enough for, which are also all its menus offer.
+  const fitting = useMemo(
+    () => columns.filter((column) => fitsWidth(column.showFrom, tableWidth)),
+    [columns, tableWidth],
+  );
+  const visibleColumns = fitting.filter((column) =>
     api.isColumnVisible(column.id),
   );
   // A supplied api means the caller pages on the server and `data` is already
@@ -277,6 +293,8 @@ export function DataTable<TRow>({
       ? matched
       : matched.slice((api.page - 1) * api.pageSize, api.page * api.pageSize);
   const rowTotal = isLocal ? matched.length : total;
+  const { limit, sentinel } = useRenderLimit(!enablePagination, rows.length);
+  const shown = rows.length > limit ? rows.slice(0, limit) : rows;
   const pageIds = rows.map((row) => api.getRowId(row));
   const allSelected =
     pageIds.length > 0 && pageIds.every((id) => api.isSelected(id));
@@ -358,310 +376,323 @@ export function DataTable<TRow>({
   const labelColumnId = visibleColumns.find((column) => !column.aggregate)?.id;
 
   return (
-    <div className={cn("flex flex-col gap-4", className)}>
-      {(title != null || description != null) && (
-        <div className="flex flex-col gap-0.5">
-          {title && <h2 className="text-sm font-semibold">{title}</h2>}
-          {description && (
-            <p className="text-muted-foreground text-sm">{description}</p>
-          )}
-        </div>
-      )}
-
-      <DataTableToolbar
-        columns={columns}
-        api={api}
-        enableSearch={enableSearch}
-        searchPlaceholder={searchPlaceholder}
-        actions={toolbarActions}
-        onExport={onExport}
-      />
-
-      <div className={config.cn("relative overflow-hidden", config.theme.card)}>
-        {enableSelection && (api.selected.size > 0 || api.allMatching) && (
-          <DataTableBulkBar
-            api={api}
-            actions={bulkActions ?? []}
-            selectedRows={api.getSelectedRows(matched)}
-            matchingTotal={rowTotal}
-            onSelectAllMatching={selectAllMatching}
-          />
+    <TableWidthProvider value={tableWidth}>
+      <div className={cn("flex flex-col gap-4", className)}>
+        {(title != null || description != null) && (
+          <div className="flex flex-col gap-0.5">
+            {title && <h2 className="text-sm font-semibold">{title}</h2>}
+            {description && (
+              <p className="text-muted-foreground text-sm">{description}</p>
+            )}
+          </div>
         )}
 
-        <Table containerClassName={cn(stickyHeader && "max-h-[70dvh]")}>
-          <TableHeader
-            className={cn(
-              stickyHeader && "bg-card sticky top-0 z-10 [&_th]:bg-muted/50",
-            )}
-          >
-            <TableRow className="border-border hover:bg-transparent">
-              {enableSelection && (
-                <TableHead className="w-10 pl-4">
-                  <Checkbox
-                    aria-label="Select all on this page"
-                    checked={
-                      allSelected
-                        ? true
-                        : someSelected
-                          ? "indeterminate"
-                          : false
-                    }
-                    onCheckedChange={(value) =>
-                      api.setPageSelection(pageIds, value === true)
-                    }
-                  />
-                </TableHead>
-              )}
-              {visibleColumns.map((column) => {
-                const sortState = api.sort[0];
-                const isSorted = sortState?.id === column.id;
-                const inner = (
-                  <>
-                    {column.icon && (
-                      <column.icon className="text-muted-foreground size-4" />
-                    )}
-                    {column.header}
-                    {column.sortable &&
-                      (isSorted ? (
-                        sortState?.desc ? (
-                          <ArrowDown className="size-3.5" />
-                        ) : (
-                          <ArrowUp className="size-3.5" />
-                        )
-                      ) : (
-                        <ArrowUpDown className="text-muted-foreground/40 size-3.5 opacity-0 transition-opacity group-hover/th:opacity-100" />
-                      ))}
-                  </>
-                );
+        <DataTableToolbar
+          columns={fitting}
+          api={api}
+          enableSearch={enableSearch}
+          searchPlaceholder={searchPlaceholder}
+          actions={toolbarActions}
+          onExport={onExport}
+        />
 
-                return (
-                  <TableHead
-                    key={column.id}
-                    aria-sort={
-                      column.sortable
-                        ? isSorted
-                          ? sortState?.desc
-                            ? "descending"
-                            : "ascending"
-                          : "none"
-                        : undefined
-                    }
-                    className={cn(
-                      "text-foreground/80",
-                      alignClass(column.align),
-                      column.headerClassName,
-                    )}
-                  >
-                    {column.sortable ? (
-                      // A button, not a click handler on the cell: sorting has
-                      // to be reachable from the keyboard like every other
-                      // control in the table.
-                      <button
-                        type="button"
-                        onClick={() => api.toggleSort(column.id)}
-                        className={cn(
-                          "group/th hover:text-foreground focus-visible:ring-ring rounded-sm transition-colors outline-none select-none focus-visible:ring-2",
-                          headerLayout(column.align),
-                        )}
-                      >
-                        {inner}
-                      </button>
-                    ) : (
-                      <span className={headerLayout(column.align)}>
-                        {inner}
-                      </span>
-                    )}
+        <div ref={cardRef} className={config.cn("relative overflow-hidden", config.theme.card)}>
+          {enableSelection && (api.selected.size > 0 || api.allMatching) && (
+            <DataTableBulkBar
+              api={api}
+              actions={bulkActions ?? []}
+              selectedRows={api.getSelectedRows(matched)}
+              matchingTotal={rowTotal}
+              onSelectAllMatching={selectAllMatching}
+            />
+          )}
+
+          <Table containerClassName={cn(stickyHeader && "max-h-[70dvh]")}>
+            <TableHeader
+              className={cn(
+                stickyHeader && "bg-card sticky top-0 z-10 [&_th]:bg-muted/50",
+              )}
+            >
+              <TableRow className="border-border hover:bg-transparent">
+                {enableSelection && (
+                  <TableHead className="w-10 pl-4">
+                    <Checkbox
+                      aria-label="Select all on this page"
+                      checked={
+                        allSelected
+                          ? true
+                          : someSelected
+                            ? "indeterminate"
+                            : false
+                      }
+                      onCheckedChange={(value) =>
+                        api.setPageSelection(pageIds, value === true)
+                      }
+                    />
                   </TableHead>
-                );
-              })}
-              {hasRowActions && (
-                <TableHead className="w-10">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
+                )}
+                {visibleColumns.map((column) => {
+                  const sortState = api.sort[0];
+                  const isSorted = sortState?.id === column.id;
+                  const inner = (
+                    <>
+                      {column.icon && (
+                        <column.icon className="text-muted-foreground size-4" />
+                      )}
+                      {column.header}
+                      {column.sortable &&
+                        (isSorted ? (
+                          sortState?.desc ? (
+                            <ArrowDown className="size-3.5" />
+                          ) : (
+                            <ArrowUp className="size-3.5" />
+                          )
+                        ) : (
+                          <ArrowUpDown className="text-muted-foreground/40 size-3.5 opacity-0 transition-opacity group-hover/th:opacity-100" />
+                        ))}
+                    </>
+                  );
 
-          <TableBody
-            className={cn(isFetching && "opacity-60 transition-opacity")}
-          >
-            {isLoading &&
-              Array.from({ length: loadingRows }).map((_, index) => (
-                <TableRow key={`skeleton-${index}`} className="border-border">
-                  {enableSelection && (
-                    <TableCell className="pl-4">
-                      <Skeleton className="size-4 rounded-[5px]" />
-                    </TableCell>
-                  )}
+                  return (
+                    <TableHead
+                      key={column.id}
+                      aria-sort={
+                        column.sortable
+                          ? isSorted
+                            ? sortState?.desc
+                              ? "descending"
+                              : "ascending"
+                            : "none"
+                          : undefined
+                      }
+                      className={cn(
+                        "text-foreground/80",
+                        alignClass(column.align),
+                        column.headerClassName,
+                      )}
+                    >
+                      {column.sortable ? (
+                        // A button, not a click handler on the cell: sorting has
+                        // to be reachable from the keyboard like every other
+                        // control in the table.
+                        <button
+                          type="button"
+                          onClick={() => api.toggleSort(column.id)}
+                          className={cn(
+                            "group/th hover:text-foreground focus-visible:ring-ring rounded-sm transition-colors outline-none select-none focus-visible:ring-2",
+                            headerLayout(column.align),
+                          )}
+                        >
+                          {inner}
+                        </button>
+                      ) : (
+                        <span className={headerLayout(column.align)}>
+                          {inner}
+                        </span>
+                      )}
+                    </TableHead>
+                  );
+                })}
+                {hasRowActions && (
+                  <TableHead className="w-10">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                )}
+              </TableRow>
+            </TableHeader>
+
+            <TableBody
+              className={cn(isFetching && "opacity-60 transition-opacity")}
+            >
+              {isLoading &&
+                Array.from({ length: loadingRows }).map((_, index) => (
+                  <TableRow key={`skeleton-${index}`} className="border-border">
+                    {enableSelection && (
+                      <TableCell className="pl-4">
+                        <Skeleton className="size-4 rounded-[5px]" />
+                      </TableCell>
+                    )}
+                    {visibleColumns.map((column) => (
+                      <TableCell key={column.id}>
+                        <Skeleton className="h-4 w-24" />
+                      </TableCell>
+                    ))}
+                    {hasRowActions && <TableCell />}
+                  </TableRow>
+                ))}
+
+              {!isLoading &&
+                shown.map((row, index) => {
+                  const id = api.getRowId(row);
+                  const selected = api.isSelected(id);
+                  const subRow = renderSubRow?.(row);
+                  const href = rowHref?.(row);
+                  const openRow = href
+                    ? () => config.navigate(href)
+                    : onRowClick && (() => onRowClick(row));
+                  return (
+                    <Fragment key={id}>
+                      <TableRow
+                        data-state={selected ? "selected" : undefined}
+                        className={cn(
+                          "border-border",
+                          openRow &&
+                            "focus-visible:ring-ring cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset",
+                          rowClassName?.(row),
+                        )}
+                        // A linked row's clicks land on the cells' links.
+                        onClick={href ? undefined : openRow}
+                        onDoubleClick={onRowDoubleClick && (() => onRowDoubleClick(row))}
+                        draggable={onRowDragStart ? true : undefined}
+                        onDragStart={onRowDragStart && ((event) => onRowDragStart(row, event))}
+                        tabIndex={openRow ? 0 : undefined}
+                        onKeyDown={
+                          openRow
+                            ? (event) => {
+                                // Only the row itself: Enter on a button or link
+                                // inside it belongs to that control.
+                                if (event.target !== event.currentTarget) return;
+                                if (event.key !== "Enter" && event.key !== " ") {
+                                  return;
+                                }
+                                event.preventDefault();
+                                openRow();
+                              }
+                            : undefined
+                        }
+                      >
+                        {enableSelection && (
+                          <TableCell
+                            className="pl-4"
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            <Checkbox
+                              aria-label="Select row"
+                              checked={selected}
+                              // Handled here rather than in onCheckedChange,
+                              // which does not say whether shift was held.
+                              onClick={(event) => {
+                                event.preventDefault();
+                                selectRow(index, event.shiftKey);
+                              }}
+                            />
+                          </TableCell>
+                        )}
+                        {visibleColumns.map((column) => (
+                          <TableCell
+                            key={column.id}
+                            className={cn(
+                              alignClass(column.align),
+                              column.className,
+                              href && LINKED_CELL,
+                            )}
+                          >
+                            {href && (
+                              // One per cell, not one per row: a <tr> is not a
+                              // dependable containing block for an overlay.
+                              // Out of the tab order and hidden from screen
+                              // readers; the focusable row is the keyboard path.
+                              <RowLink
+                                href={href}
+                                tabIndex={-1}
+                                aria-hidden
+                                data-row-link
+                                className="absolute inset-0"
+                              />
+                            )}
+                            <DataTableCell column={column} row={row} />
+                          </TableCell>
+                        ))}
+                        {rowActions && (
+                          <TableCell
+                            className="w-10 py-0 pr-2 text-right"
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            <RowActionsMenu row={row} actions={rowActions(row)} />
+                          </TableCell>
+                        )}
+                      </TableRow>
+                      {subRow != null && subRow !== false && (
+                        <TableRow className="border-border hover:bg-transparent">
+                          <TableCell
+                            colSpan={colSpan}
+                            className="bg-muted/40 p-0"
+                          >
+                            {subRow}
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </Fragment>
+                  );
+                })}
+
+              {!isLoading && shown.length < rows.length && (
+                <TableRow ref={sentinel} className="border-border hover:bg-transparent">
+                  <TableCell colSpan={colSpan} className="text-muted-foreground py-3 text-center text-xs">
+                    {`${rows.length - shown.length} more`}
+                  </TableCell>
+                </TableRow>
+              )}
+
+              {!isLoading && rows.length === 0 && (
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableCell
+                    colSpan={colSpan}
+                    className="text-muted-foreground py-12 text-center text-sm"
+                  >
+                    {isFiltered ? (
+                      <div className="flex flex-col items-center gap-2">
+                        <span>Nothing matches the search and filters.</span>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            api.setSearch("");
+                            api.clearFilters();
+                          }}
+                        >
+                          Clear search and filters
+                        </Button>
+                      </div>
+                    ) : (
+                      emptyMessage
+                    )}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+
+            {hasAggregates && !isLoading && rows.length > 0 && (
+              <TableFooter
+                className={cn(stickyHeader && "bg-card sticky bottom-0 [&_td]:bg-muted/50")}
+              >
+                <TableRow className="border-border hover:bg-transparent">
+                  {enableSelection && <TableCell />}
                   {visibleColumns.map((column) => (
-                    <TableCell key={column.id}>
-                      <Skeleton className="h-4 w-24" />
+                    <TableCell
+                      key={column.id}
+                      className={cn("tabular-nums", alignClass(column.align))}
+                    >
+                      {column.aggregate ? (
+                        aggregateFor(column, aggregateRows, config)
+                      ) : column.id === labelColumnId ? (
+                        <span className="text-muted-foreground">{totalLabel}</span>
+                      ) : null}
                     </TableCell>
                   ))}
                   {hasRowActions && <TableCell />}
                 </TableRow>
-              ))}
-
-            {!isLoading &&
-              rows.map((row, index) => {
-                const id = api.getRowId(row);
-                const selected = api.isSelected(id);
-                const subRow = renderSubRow?.(row);
-                const href = rowHref?.(row);
-                const openRow = href
-                  ? () => config.navigate(href)
-                  : onRowClick && (() => onRowClick(row));
-                return (
-                  <Fragment key={id}>
-                    <TableRow
-                      data-state={selected ? "selected" : undefined}
-                      className={cn(
-                        "border-border",
-                        openRow &&
-                          "focus-visible:ring-ring cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset",
-                        rowClassName?.(row),
-                      )}
-                      // A linked row's clicks land on the cells' links.
-                      onClick={href ? undefined : openRow}
-                      tabIndex={openRow ? 0 : undefined}
-                      onKeyDown={
-                        openRow
-                          ? (event) => {
-                              // Only the row itself: Enter on a button or link
-                              // inside it belongs to that control.
-                              if (event.target !== event.currentTarget) return;
-                              if (event.key !== "Enter" && event.key !== " ") {
-                                return;
-                              }
-                              event.preventDefault();
-                              openRow();
-                            }
-                          : undefined
-                      }
-                    >
-                      {enableSelection && (
-                        <TableCell
-                          className="pl-4"
-                          onClick={(event) => event.stopPropagation()}
-                        >
-                          <Checkbox
-                            aria-label="Select row"
-                            checked={selected}
-                            // Handled here rather than in onCheckedChange,
-                            // which does not say whether shift was held.
-                            onClick={(event) => {
-                              event.preventDefault();
-                              selectRow(index, event.shiftKey);
-                            }}
-                          />
-                        </TableCell>
-                      )}
-                      {visibleColumns.map((column) => (
-                        <TableCell
-                          key={column.id}
-                          className={cn(
-                            alignClass(column.align),
-                            column.className,
-                            href && LINKED_CELL,
-                          )}
-                        >
-                          {href && (
-                            // One per cell, not one per row: a <tr> is not a
-                            // dependable containing block for an overlay.
-                            // Out of the tab order and hidden from screen
-                            // readers; the focusable row is the keyboard path.
-                            <RowLink
-                              href={href}
-                              tabIndex={-1}
-                              aria-hidden
-                              data-row-link
-                              className="absolute inset-0"
-                            />
-                          )}
-                          <DataTableCell column={column} row={row} />
-                        </TableCell>
-                      ))}
-                      {rowActions && (
-                        <TableCell
-                          className="w-10 py-0 pr-2 text-right"
-                          onClick={(event) => event.stopPropagation()}
-                        >
-                          <RowActionsMenu row={row} actions={rowActions(row)} />
-                        </TableCell>
-                      )}
-                    </TableRow>
-                    {subRow != null && subRow !== false && (
-                      <TableRow className="border-border hover:bg-transparent">
-                        <TableCell
-                          colSpan={colSpan}
-                          className="bg-muted/40 p-0"
-                        >
-                          {subRow}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </Fragment>
-                );
-              })}
-
-            {!isLoading && rows.length === 0 && (
-              <TableRow className="border-border hover:bg-transparent">
-                <TableCell
-                  colSpan={colSpan}
-                  className="text-muted-foreground py-12 text-center text-sm"
-                >
-                  {isFiltered ? (
-                    <div className="flex flex-col items-center gap-2">
-                      <span>Nothing matches the search and filters.</span>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          api.setSearch("");
-                          api.clearFilters();
-                        }}
-                      >
-                        Clear search and filters
-                      </Button>
-                    </div>
-                  ) : (
-                    emptyMessage
-                  )}
-                </TableCell>
-              </TableRow>
+              </TableFooter>
             )}
-          </TableBody>
+          </Table>
 
-          {hasAggregates && !isLoading && rows.length > 0 && (
-            <TableFooter
-              className={cn(stickyHeader && "bg-card sticky bottom-0 [&_td]:bg-muted/50")}
-            >
-              <TableRow className="border-border hover:bg-transparent">
-                {enableSelection && <TableCell />}
-                {visibleColumns.map((column) => (
-                  <TableCell
-                    key={column.id}
-                    className={cn("tabular-nums", alignClass(column.align))}
-                  >
-                    {column.aggregate ? (
-                      aggregateFor(column, aggregateRows, config)
-                    ) : column.id === labelColumnId ? (
-                      <span className="text-muted-foreground">{totalLabel}</span>
-                    ) : null}
-                  </TableCell>
-                ))}
-                {hasRowActions && <TableCell />}
-              </TableRow>
-            </TableFooter>
+          {footer && (
+            <div className="border-border border-t px-3 py-2 text-sm">{footer}</div>
           )}
-        </Table>
+        </div>
 
-        {footer && (
-          <div className="border-border border-t px-3 py-2 text-sm">{footer}</div>
-        )}
+        {enablePagination && <DataTablePagination api={api} total={rowTotal} />}
       </div>
-
-      {enablePagination && <DataTablePagination api={api} total={rowTotal} />}
-    </div>
+    </TableWidthProvider>
   );
 }

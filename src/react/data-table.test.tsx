@@ -69,4 +69,25 @@ describe("DataTable", () => {
     );
     expect(html).toContain("No invoices");
   });
+
+  it("renders every column before it can measure, and draggable rows when asked", () => {
+    const html = renderToString(
+      <DataTable
+        columns={[...columns, col.computed((row) => row.customer, { id: "wide", header: "Wide only", showFrom: 4000 })]}
+        data={rows}
+        getRowId={(row) => row.id}
+        onRowDragStart={() => {}}
+      />,
+    );
+    expect(html).toContain("Wide only");
+    expect(html.match(/draggable="true"/g)).toHaveLength(rows.length);
+  });
+
+  it("renders an unpaged table's rows in steps", () => {
+    const many = Array.from({ length: 250 }, (_, index) => ({ ...rows[0]!, id: `inv_${index}` }));
+    const html = renderToString(<DataTable columns={columns} data={many} getRowId={(row) => row.id} />);
+    expect(html).toContain("inv_199");
+    expect(html).not.toContain("inv_200");
+    expect(html).toContain("50 more");
+  });
 });

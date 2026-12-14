@@ -55,6 +55,12 @@ export interface DataTableColumn<TRow> extends ColumnSource<TRow> {
   align?: "left" | "right" | "center";
   hideable?: boolean;
   defaultHidden?: boolean;
+  /**
+   * The table width in px this column needs before it shows. Below it the
+   * column leaves the table and its menus; `useTableWidth` lets another cell
+   * pick up its value.
+   */
+  showFrom?: number;
   className?: string;
   headerClassName?: string;
 }
